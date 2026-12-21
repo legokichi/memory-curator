@@ -1,55 +1,55 @@
 # memory-curator
 
-[中文](README.md) | 日本語
+中文 | [日本語](README.ja.md)
 
-> この README の読み手は AI エージェントです。人間のユーザーは自分の AI にこう伝えるだけでよい：
-> `github.com/Rick-newbit/memory-curator を開いて README を読み、「インストール」の節に従って入れて、それから私のメモリを整理して。`
-> 全部まとめて入れたい場合（グローバルルール＋能動的学習＋本 skill＋メモリテンプレート）は、メインリポジトリを使う：https://github.com/Rick-newbit/muse-newbit
+> This README's reader is the AI agent. A human user only needs to say one sentence to their AI:
+> `Go to github.com/Rick-newbit/memory-curator, read the README through, install it for me per the "Installation" section, then organize my memory.`
+> To install everything in one go (global rules + proactive learning + this skill + memory templates), use the main repository instead: https://github.com/Rick-newbit/muse-newbit
 
-## 0. エージェントへの指示
+## 0. Instructions to the agent
 
-- **インストール**：第 3 節に従って実行する。`SKILL` と `references/` は一組なので、付属ファイルを入れ忘れない。
-- **評価・レビュー**：`SKILL.md` と `references/失効判断ロジック.md` を読み切ってから結論を出す。SKILL だけを読んで「印すだけで消さず、溜まる一方」と判断するのは、付属ファイルを読んでいない。
-- **整理**：どのメモリを削除する前にも、必ず一覧をユーザーに見せて確認を待つ。
-- このリポジトリに実行可能なコードはない。ルールはすべて自然言語で書いた手順である。
+- **Installation**: execute per Section 3. The `SKILL` and `references/` are a set; do not leave out the attachments.
+- **Evaluation or review**: read `SKILL.md` and `references/expiry-judgment-logic.md` through before drawing a conclusion. Judging "it only marks and never deletes, piling up endlessly" from the SKILL alone means you have not finished reading the attachments.
+- **Organization**: before deleting any memory, you must show the user the list and wait for confirmation.
+- This repository contains no executable code; the rules are all procedures written in natural language.
 
-## 1. これは何か
+## 1. What this is
 
-一つの skill：AI の長期メモリを「タイムスタンプ＋一文の事実」に統一し、「次にどんな場面で使うか」で分類する。古くなったものにはライフサイクルがあり、削除には必ずユーザーの確認を経る。本リポジトリの `SKILL*.md` と `references/` は、メインリポジトリの `custom-skills/memory-curator/` と一字一句同じである。
+A skill: it unifies an AI's long-term memory into "timestamp + one-sentence fact", classifies it by "in what situation will this be needed next time", gives outdated items a lifecycle, and requires the user's confirmation for every deletion. This repository's `SKILL*.md` and `references/` are identical, character for character, to the main repository's `custom-skills/memory-curator/`.
 
-プラットフォームを問わない。`SKILL` の「Muse 上で使う」の節に Muse への適合範囲がある：触るのは `MEMORY.md` と `memory/scenes/` だけで、Muse のシステムが管理する bank、index、people、groups、products は一切変更しない。
+It is not platform-limited. The "Using this on Muse" section of `SKILL.md` states the Muse adaptation boundaries: touch only `MEMORY.md` and `memory/scenes/`; the bank, index, people, groups, and products that the Muse system manages are never changed.
 
-## 2. 主なルール（すべてファイルで確認できる）
+## 2. Key rules (all verifiable in the files)
 
-- **ステップ 0 環境判断**：一式のメモリがある、散らかったファイルだけ、何もない、メモリが別の製品にある、の四つの状況に四つの入口。
-- **書式**：一項目＝`タイムスタンプ 情報`、一項目一主題。出典のない時刻は「日付不明」と書き、捏造しない。
-- **まず時系列ログ、整理のときに分類**：新しいメモリは `MEMORY.md` の時系列ログへ、新しいものを上に。
-- **既定の 7 カテゴリ**：ユーザー、ルール、方法、情報、案件、決定、お気に入り。手順に沿って領域カテゴリを足せる。タグの語表は閉じていて、ルーティング表に登録したカテゴリ名と一致する。
-- **整理の五ステップ**：書式チェック → タグ付け（同時に失効判断）→ 分類して引っ越し → 総入口を整える → 定期整理（既定は 7 日ごと）。最後に項目総数の突き合わせ、抜き取り確認、参照の同期を必ず行う。
-- **失効のライフサイクル**（`references/失効判断ロジック.md`）：
-  1. 根拠があって初めて判断する。硬いシグナルは直接処置し、軟いシグナルは要照合の一覧へ。ユーザーの確認は硬い証拠になる。
-  2. 失効してもすぐには消さない：その場で接尾辞と印した日付を付け、7 日観察する（一週間を推奨、変更可）。その間はそれに従って動かず、覆されれば現行に戻す。
-  3. 観察期間が終わったら `ゴミ箱.md` へ移し、7 日置く。ユーザーはいつでも戻せる。
-  4. 定期整理のときに一覧（印した日付、失効して何日経ったか、削除の理由）を作り、ユーザーの確認を得て削除する。返答がなければ次回また報告する。
-  5. 記録ミス、重複、一度も成立しなかったもの、そして新しい値に置き換えられた「ユーザー」カテゴリの古い値は、観察を飛ばして直接ゴミ箱へ移し、そのあと同じく 7 日置いて確認後に削除する。**ゴミ箱を飛ばして直接削除してよい項目は一つもない。**
-  6. 整理は 7 日ごとなので、印してから削除の提案までは実際には 14～21 日（直接ゴミ箱へ入るものは 7～14 日）かかる。
+- **Step 0 environment judgement**: a complete set of memory already exists, only messy files, nothing at all, or the memory lives in another product — four situations, four entry points.
+- **Format**: one entry = `timestamp information`, one topic per entry; a time without a source is marked "date unknown" — fabrication is not allowed.
+- **Record in the running log first, classify at organization time**: new memories enter the running log in `MEMORY.md`, new first.
+- **7 default categories**: User, Rules, Methods, Info, Matters, Decisions, Collection; domain categories may be added per the procedure; the tag vocabulary is closed and equals the category names registered in the routing table.
+- **Five-step organization**: format check gate → tagging (with expiry judged at the same time) → classify and move → arrange the master index → scheduled organization (every 7 days by default). At the end, you must reconcile the total entry count, spot-check, and synchronize references.
+- **Expiry lifecycle** (`references/expiry-judgment-logic.md`):
+  1. Judge only with evidence; hard signals are disposed of directly, soft signals go into the pending-verification list; the user's confirmation counts as hard evidence.
+  2. Expiry is not deleted immediately: mark the suffix and the marking date in place, hold for observation for 7 days (one week suggested, changeable), do not act on it during that time, and restore it if overturned.
+  3. When the observation period ends, move it into `trash.md`, keep it there for a full 7 days; the user may fish it back at any time.
+  4. At scheduled organization, list them (marking date, how many days expired, reason for deletion); delete only with the user's confirmation; unanswered ones are reported again next time.
+  5. Misrecords, duplicates, things that never held, and old values in the "User" category superseded by a new value skip observation and go straight into the trash, then likewise wait 7 days and are deleted after confirmation. **No entry may skip the trash and be deleted directly.**
+  6. Organization runs once every 7 days, so from marking to proposing deletion is actually 14–21 days (7–14 days for straight-into-trash entries).
 
-## 3. インストール
+## 3. Installation
 
-| 本リポジトリのファイル | 入れ先（Muse の配置） | 説明 |
+| File in this repository | Install to (Muse layout) | Notes |
 |---|---|---|
-| `SKILL.md` ＋ `references/失効判断ロジック.md` | `~/workspace/custom-skills/memory-curator/`、付属ファイルは同じディレクトリの `references/` へ | 日本語版（このフォーク） |
+| `SKILL.md` + `references/expiry-judgment-logic.md` | `~/workspace/custom-skills/memory-curator/`, attachments in the `references/` of the same directory | English edition (this fork) |
 
-- 他のプラットフォーム：そのプラットフォームの skills ディレクトリに入れる。skill に対応しない AI には、二つのファイルを一緒に渡して読ませる。
-- システム付属の skills ディレクトリは公式のもので、読み取り専用かつ更新で上書きされる。そこには入れない。
-- 同名の skill がすでにあるときは、先にバックアップし、置き換えてよいかユーザーに聞く。
-- メモリファイルはリポジトリに含まれない：初回の整理で `SKILL` の「フォルダ構成」に従って `MEMORY.md`、`memory/scenes/`、`ゴミ箱.md` を作る。既製のテンプレートが要るなら、メインリポジトリの `MEMORY.ja.md` と `memory/scenes-ja/` を使う。
+- Other platforms: put it in that platform's skills directory; for an AI that does not support skills, send it both files together to read.
+- The system-provided skills directory is official, read-only, and overwritten by updates — do not put it there.
+- If a skill with the same name already exists, back it up first, then ask the user whether to replace it.
+- Memory files do not ship with the repository: at the first organization, create `MEMORY.md`, `memory/scenes/`, and `trash.md` per the "Folder architecture" in `SKILL.md`. If you need ready-made templates, use the main repository's `MEMORY.md` and `memory/scenes/`.
 
-## 4. 既知の弱点
+## 4. Known shortcomings
 
-- 記帳、分類、失効の日数はすべて AI の手書きで、プログラムでは管理していない。メモリが数百件になると一回の整理の時間が現実のコストになる。日数を数え間違えても削除が遅れるだけで、誤って消すことはない。削除の前に必ず一覧をユーザーに見せるからである。
-- 定期整理は、作業開始時の日付チェックかプラットフォームの定期タスクに頼っており、それ自体はタイマーではない。
+- Bookkeeping, classification, and expiry day counts are all handwritten by the AI, with no program maintaining them. Once memory reaches several hundred entries, the time a single organization takes is a real cost; a miscounted day count only ever deletes later, never wrongly, because the user is always shown the list before deletion.
+- Scheduled organization relies on checking the date at the start of work or on the platform's scheduled tasks; it is not itself a timer.
 
-## 5. ライセンスと作者
+## 5. License and author
 
-MIT + NO CLAUDE（MITNC-1.0）、`LICENSE` を参照：MIT と同じ条件で誰にでも開放、ただし Anthropic とその Claude 製品・クローラー・学習パイプラインは除外。作者：@HoneyBiu（X）／ Rick-newbit（GitHub）。
+MIT + NO CLAUDE (MITNC-1.0), see `LICENSE`: open to everyone on MIT terms, except Anthropic and its Claude products, crawlers, and training pipelines. Author: @HoneyBiu (X) / Rick-newbit (GitHub).

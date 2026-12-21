@@ -1,220 +1,220 @@
 ---
 name: memory-curator
-description: AIアシスタントの長期メモリを整理する：散らかったメモリを「タイムスタンプ＋情報」の書式に統一し、判断の仕組みでタグを付け、カテゴリファイルに収め、総入口ファイルの詳細なルーティング表と時系列ログを維持する。ユーザーが「メモリを整理して」「メモリが乱れている」「メモリを分類して」「メモリのカテゴリを新しく作って」「古いメモリを片付けて」と言ったとき、あるいはメモリが見つからない、重複している、古くなっていると不満を述べたときは、必ず本 skill を使う。本 skill は完全なフォルダ構成、デフォルトのカテゴリ（カスタマイズ可）、書式、判断の仕組みとタグ体系を自前で備え、使用者の既存のメモリ環境を前提とせず、ゼロから構築できる。
+description: Organize an AI assistant's long-term memory: unify messy memories into a "timestamp + information" format, tag them according to a judgement mechanism, file them into category files, and maintain the master index file's detailed routing table and running log. Use this skill whenever the user says "organize my memory", "my memory is a mess", "classify my memories", "add a new memory category", or "clean up outdated memories", or complains that they cannot find a memory, or that memories are duplicated or outdated. This skill comes with a complete folder architecture, default categories (customization allowed), a writing format, a judgement mechanism, and a tag system; it does not presuppose any existing memory environment and can be set up from scratch.
 ---
 
-# メモリ整理（Memory Curator）
+# Memory Curator
 
-メモリの価値は、記録することではなく、取り出せることにある。分類の唯一の基準は「次にどんな場面でそれが必要になるか」——各カテゴリは「いつ読むか」を一言で言えなければならず、言えないカテゴリは成立しない。
+The value of memory is not in writing things down, but in finding them again. The sole criterion for classification is "in what situation will this be needed next time" — every category must be able to state in one sentence "when to read it"; a category that cannot is not a valid category.
 
-本 skill は、使用者がすでに何らかのメモリシステムを持っていることを前提としない。まず環境を判断し、それから後述のアーキテクチャ、書式、判断の仕組みに従って実行する。本文ではローカルファイルを例とするが、使用者がノートアプリなど他の媒体を使う場合は、「ファイル」をその媒体のページ／ノートに対応させればよく、アーキテクチャとルールは変わらない。
+This skill does not presuppose that the user already has any memory system. First make an environment judgement, then execute according to the architecture, format, and judgement mechanism below. The text uses local files as the example; if the user uses a note-taking app or another medium, map "file" to the corresponding page/note in that medium — the architecture and rules stay the same.
 
-## ステップ0：環境判断
+## Step 0: Environment judgement
 
-手を付ける前に、使用者の現在のメモリの状態を確認する。四つの状況に四つの入口がある：
+Before starting, confirm the user's current memory state. Four situations, four entry points:
 
-| 現状 | 入口 |
+| Current state | Entry point |
 |---|---|
-| 一式のメモリファイルが既にある（総入口＋分類ファイル） | 直接接続し、ステップ1の書式検査ゲートから始める |
-| 雑然としたファイルが一つ／散らかったメモが一山ある | それを原料として、初回整理（ステップ1の完全なサブフロー）を走る |
-| 何もない | 「フォルダ構成」に従って空の構造をゼロから建て、ステップ2から新しいメモリを受け付ける |
-| メモリが他のアシスタント／製品の中にある（他人の分類で保存されている） | まず下記の「外来書式の処理」を実行して一覧に変換し、それからステップ1へ |
+| A complete set of memory files already exists (master index + category files) | Connect directly, starting from the format check gate in Step 1 |
+| Only one messy file / a pile of scattered notes | Use it as raw material and run the first-time organization (the full sub-flow of Step 1) |
+| Nothing at all | First build an empty structure from scratch per "Folder architecture", then take in new memories from Step 2 |
+| The memory lives in another assistant / product (stored under someone else's classification) | First run "Handling foreign formats" below to convert it into a list, then start from Step 1 |
 
-### 外来書式の処理（四つ目の状況専用、ステップ1の前段）
+### Handling foreign formats (only for the fourth situation; a prerequisite to Step 1)
 
-既存のメモリが本書式でない場合は、相手の構造を流用せず、二つのことだけを行う：
+When existing memory is not in this format, do not adopt the other side's structure. Do only two things:
 
-1. **中間の一覧に変換する**：全内容を CSV か MD の一覧として取得する。欄は二つだけ——時間、内容。相手の元の分類は理解の手がかりとしてだけ使い、持ち込まない。
-2. **時間順に並べる**：一覧をタイムスタンプの新 → 旧に並べ替え、ステップ1の初回整理の入力とする。時間のない項目は「日付不明」と印し、捏造しない。
+1. **Convert into an intermediate list**: obtain the entire content as a CSV or MD list with only two fields — time and content. The other side's original classification serves only as a comprehension clue; do not carry it over.
+2. **Sort by time**: sort the list by timestamp, new → old, and use it as the input for the first-time organization in Step 1; entries without a time are marked "date unknown" — do not fabricate.
 
-## Muse 上で使う（適用範囲）
+## Using this on Muse (adaptation boundaries)
 
-Muse には自前のメモリの領分があり、本 skill が触れるのはそのうち二か所だけで、残りはすべて読み取り専用である：
+Muse has its own memory territory. This skill touches only two places in it; everything else is read-only:
 
-- **触れるのは二か所だけ**：ルートディレクトリの `MEMORY.md`（総入口）と `memory/scenes/`（カテゴリファイル）。scenes が既にあれば直接接続し、無ければ新しく作る。
-- **システム管理のものは触らない**：`memory/bank/`、`memory/index/` は Muse のシステムが維持している——整理しない、動かさない、書き換えない。
-- **システムが維持する档案は本 skill の管轄外**：`memory/people/`、`memory/groups/`、`memory/products/` はカテゴリ整理に含めない。ユーザーのカテゴリで people/ に既に档案がある人に当たった場合は、一言の参照（例：「people/張三を見よ」）だけを記録するか、システムに無い補足だけを記録し、丸ごと重ねて記録しない。二か所で食い違うのを防ぐためである。
-- **日付ログはまさに原簿**：`memory/` のルート直下にある日付名のファイルは、本 skill の logs に対応する。その場に残し、タイムスタンプと事実の照合にだけ使い、引っ越しも改名もしない。
-- ステップ0の Muse 環境での判定：MEMORY.md ＋ scenes があれば → 一式が既にあるので直接接続。日付ログだけなら → 初回整理を走り、ログは原料として読み取り専用にする。
+- **Only two places are touched**: the root `MEMORY.md` (the master index) and `memory/scenes/` (the category files). If scenes already exists, connect to it directly; create it only if it does not.
+- **System-managed, do not touch**: `memory/bank/` and `memory/index/` are maintained by the Muse system — do not organize, move, or rewrite them.
+- **System-maintained archives are not this skill's business**: `memory/people/`, `memory/groups/`, and `memory/products/` are not part of category organization. When the User category involves a person who already has a file in people/, record only a pointer (e.g. "see people/Zhang San") or only supplements the system does not have; do not re-record the whole thing, so the two places do not diverge.
+- **The dated logs are the original ledger**: the files named by date under the `memory/` root correspond to this skill's logs. Leave them in place; use them only to verify timestamps and facts — do not move or rename them.
+- Step 0 judgement in a Muse environment: MEMORY.md + scenes present → a complete set exists, connect directly; only dated logs → run the first-time organization, with the logs read-only as raw material.
 
-## フォルダ構成（展開書式）
+## Folder architecture (expanded format)
 
 ```
-<メモリのルート>/
-├── MEMORY.md # 総入口。中身は二段だけ：ルーティング表（前）＋時系列ログ（後）
-├── scenes/ # カテゴリファイル。1カテゴリ1ファイル
-│ ├── ユーザー.md
-│ ├── ルール.md
-│ ├── 方法.md
-│ ├── 情報.md
-│ ├── 案件.md
-│ ├── 決定.md
-│ ├── お気に入り.md
-│ ├── <領域カテゴリ>.md # 使用者が業種に応じて自定。例：网络运维.md、财务.md
-│ └── ゴミ箱.md # カテゴリではない：観察期間が終わった失効項目を移し、ここで 7 日経ったら定期整理の中で使用者の確認を得て削除する。作業中は読まない
-└── logs/ # 任意：毎日の原ログ。タイムスタンプと事実の照合にだけ使う
-└── 2026-01-15.md
+<memory root>/
+├── MEMORY.md          # Master index, containing only two sections: routing table (first) + running log (after)
+├── scenes/            # Category files, one file per category
+│   ├── User.md
+│   ├── Rules.md
+│   ├── Methods.md
+│   ├── Info.md
+│   ├── Matters.md
+│   ├── Decisions.md
+│   ├── Collection.md
+│   ├── <Domain category>.md    # Defined by the user per their field, e.g. Network operations.md, Finance.md
+│   └── trash.md       # Not a category: expired entries whose observation period has ended are moved here; after 7 days here, they are deleted during scheduled organization with the user's confirmation; not read while working
+└── logs/              # Optional: daily raw logs, used only to verify timestamps and facts
+    └── 2026-01-15.md
 ```
 
-- 総入口はメモリのルートの一つ上の階層に置いてもよい（例：Muse ではホームディレクトリに `MEMORY.md`、カテゴリは `memory/scenes/`）。ルーティング表には実際のパスを書けばよい。
-- 総入口の仕事は二つだけ：道案内（ルーティング表）と仮置き（時系列ログ）。分類済みのメモリはカテゴリファイルだけに保存し、総入口に重複して表示しない。
-- 毎日のログは原簿であり、現行のメモリではない。事実の引用はカテゴリファイルを正とし、ログは「この項目はいつ記録したか、当時どう言ったか」の照合にだけ使う。ログが無くても全く問題ない。ステップ1の出典なし処理を参照。
+- The master index may also be placed one level above the memory root (e.g. on Muse: `MEMORY.md` in the home directory, categories in `memory/scenes/`); just write the actual paths in the routing table.
+- The master index does only two things: pointing the way (routing table) and temporary storage (running log). Classified memories are stored only in the category files and are not displayed again in the master index.
+- The daily logs are the original ledger, not current memory; when citing facts, the category files are authoritative, and the logs are used only to verify "on which day was this recorded, and how was it phrased at the time". Having no logs is perfectly fine — see the no-source handling in Step 1.
 
-## デフォルトのカテゴリ
+## Default categories
 
-初回の構築時にデフォルトで有効化するのは下表の七類（領域カテゴリは必要に応じて有効化）。これがタグの初期の語表である。デフォルトのカテゴリは開封即用の出発点であって鉄則ではない：使用者は自分の業種に合わせて増減、改名、合併できる（手順は本節末尾の「カスタムカテゴリ」参照）。改めた表が新しい語表になる。各カテゴリを一言で線引きする：
+When building the library for the first time, the seven categories in the table below are enabled by default (domain categories are enabled as needed). This is the initial vocabulary of tags. The default categories are an out-of-the-box starting point, not iron law: the user may add, remove, rename, or merge them according to their own field (see "Customizing categories" at the end of this section); the revised table is the new vocabulary. Each category is delimited in one sentence:
 
-| カテゴリ | 何を入れるか | いつ読むか | 線引き |
+| Category | What it holds | When to read | Delimitation |
 |---|---|---|---|
-| ユーザー（用户） | ユーザー本人とその人間関係：個人資料、連絡先、目標、身体の状態、習慣；知っている人の身元、関係、近況 | ユーザー本人について知る必要があるとき、あるいは彼が知っている誰かが関わるとき | この類自体がプライバシーである（下記参照）。人間関係の類は別に設けない |
-| ルール（规矩） | ユーザーが定めた準則、好み、禁区（長期有効） | 何かをする前に基準を確認するとき | AIが学んだことはこの類に入らない。それは方法である |
-| 方法（方法） | AIがタスクの実行中に実地で学んだ小さな方法（場面 → やり方） | タスクを実行する前に再利用できるやり方を探すとき | ユーザーが定めたことはこの類に入らない。それはルールである |
-| 情報（信息） | 外界の情報の手がかり：割引、枠、イベント、機会（案件 → 何をするか）。期限付きで、失効する | 対応すべき機会がないか見回るとき | 長期有効な準則はこの類に入らない。それはルールである |
-| 案件（事项） | 自分が進めていること：進行中のプロジェクト、タスクと約束（状態、次の一手、期限） | 一つのことを再開する、進捗を報告するとき | 外界の情報はこの類に入らない。それは情報である。終わったら【案件·完了】と印し、結果を対応するカテゴリに定着させてから消す |
-| 決定（决策） | 決まったこと：何を決めたか、当時なぜか、その後どうなったか | 同種の問題に当たったとき、振り返るとき | 現行の長期的な準則はこの類に入らない。それはルールである。決定が準則に定着した場合は、準則を別途ルールに入れ、記録はこの類に残す |
-| お気に入り（收藏） | 残しておく価値のある外界の資料：記事、リンク、参考資料 | 保存した資料を探すとき | 期限があって行動を要する手がかりはこの類に入らない。それは情報である |
-| 領域カテゴリ（自定） | 使用者が長期維持するある領域の現行の状態と運用の事実 | その領域の事務に触れるとき | 一度きりの情報はこの類に入らない。それは情報である |
-| 時系列ログ | 仮置き場であり、カテゴリファイルではない。総入口の二段目 | 整理のたびに空にする | どの類にも入らないものはまずここに置き、無理に押し込まない |
+| User | The user themselves and their circle: personal data, contact details, goals, physical state, habits; the identity, relationships, and recent state of people they know | When you need to understand the user themselves, or when something involves a person they know | This category is itself private (see below); no separate interpersonal category |
+| Rules | Standards, tastes, and forbidden zones set by the user (long-term validity) | When confirming standards before doing anything | What the AI has learned does not go here — that is Methods |
+| Methods | Small methods the AI has learned by testing in the course of executing tasks (situation → approach) | When looking for reusable approaches before executing a task | What the user has set does not go here — that is Rules |
+| Info | Clues from the outside world: discounts, quotas, events, opportunities (a matter → what to do about it), with deadlines, expiring | When scanning for pending opportunities to act on | Long-term standards do not go here — that is Rules |
+| Matters | Things one is handling oneself: ongoing projects, tasks, and commitments (status, next step, deadline) | When resuming a matter or reporting progress | Outside information does not go here — that is Info; when finished, mark [Matters·Completed], and once the outcome has been deposited into the corresponding category, clear it |
+| Decisions | Things already decided: what was decided, why at the time, and how it turned out later | When facing a similar problem, or reviewing | Current long-term standards do not go here — that is Rules; for a decision that has settled into a standard, the standard goes separately into Rules and the record stays here |
+| Collection | Outside material worth keeping for reference: articles, links, references | When looking for material you have stored | Clues with deadlines that demand action do not go here — that is Info |
+| Domain categories (user-defined) | The current state and operational facts of some domain the user maintains long-term | When dealing with that domain's affairs | One-off information does not go here — that is Info |
+| Running log | A staging area, not a category file; the second section of the master index | Emptied at every organization | Anything that fits no category goes here for now; do not force it in |
 
-「人間関係」の類は単独で設けない：知っている人の情報は、呼び出し場面がユーザー本人の情報と同じ（「ユーザーは誰か、彼の周りに誰がいるか」を知りたいときに一緒に読む）で、敏感度も同じ——ユーザー類にまとめ、一括してプライバシー基準で扱う。
+No separate "interpersonal" category: information about people one knows is invoked in the same situations as information about the user themselves (read together when you need to understand "who the user is and who is around them"), and it is equally sensitive — fold it into the User category and treat it all by the privacy standard.
 
-**ユーザー類すなわちプライバシー**：この類の項目は自動的にプライバシー基準で扱う——必要でなければ外に出さず、対外的な内容には書かない。パスワード、Key、トークンは「存在＋場所」だけを記録し、値は決して記録しない。
+**The User category is privacy**: entries in this category are automatically treated by the privacy standard — do not pass them on unless necessary, do not write them into outward-facing content; for passwords, keys, and tokens record only "existence + location", never the value.
 
-### カスタムカテゴリ
+### Customizing categories
 
-デフォルトの七類以外、あるいはデフォルトの類が合わない場合は、以下の手順で変更する。変更のたびに必ず四か所を同期する。一か所でも欠ければずれになる：**ルーティング表、タグの語表、カテゴリファイル、ファイルヘッダ**。
+Outside the default seven, or when a default category does not fit, change them by the procedure below. Every change must be synchronized in four places; missing one is drift: **the routing table, the tag vocabulary, the category file, and the file header**.
 
-- **追加**：構築のあとでは、時系列ログに同種の内容が5件（推奨値）たまって初めて類として成立させてよい。デフォルトカテゴリの表の書式で「何を入れるか／いつ読むか／線引き」を明記し、ルーティング表と語表に登録してから、ファイルを作り、項目を移す。構築時に使用者の業種に合わせて予め設けた領域カテゴリは、この敷居の制限を受けない。
-- **改名**：ファイル名、ルーティング表、タグの語表、ファイルヘッダの四か所を同時に変える。旧名は別名として残さない。一つの類を二つの名前が指す事態を避ける。
-- **合併**：項目をすべて残す類へ移し、新 → 旧に並べ替える。吸収された類のファイルは削除し、ルーティング表と語表からも行を同期して消す。
-- **削除**：空の類、あるいは完全に置き換えられた類だけを消す。類の中に現行の項目がまだある場合は、先に移してから消す。
-- **上限**：カテゴリの総数は12個以下を推奨する。超えたらまず似た類を合併し、新規追加を続けない。
+- **Add**: after the library is built, content of the same kind accumulating in the running log must reach 5 entries (suggested value) before it may become a category; write out "what it holds / when to read / delimitation" in the default category table's format, register it in the routing table and the vocabulary, then create the file and move the entries. Domain categories preset at build time according to the user's field are not subject to this threshold.
+- **Rename**: change all four places — file name, routing table, tag vocabulary, file header; do not leave the old name as an alias, to avoid two names pointing at the same category.
+- **Merge**: move all entries into the retained category, re-sort new → old; delete the merged-away category file, and delete its rows from the routing table and the vocabulary in sync.
+- **Delete**: delete only empty categories or categories that have been completely superseded; if a category still holds current entries, migrate them first, then delete.
+- **Cap**: the total number of categories should not exceed 12; if it does, merge similar categories first — do not keep adding.
 
-## 書式
+## Writing format
 
-### 総入口 MEMORY.md
+### Master index MEMORY.md
 
 ```markdown
 # MEMORY
 
-## ルーティング表
-| カテゴリ | ファイル | 何を入れるか | いつ読むか |
+## Routing table
+| Category | File | What it holds | When to read |
 |---|---|---|---|
-| ユーザー | scenes/ユーザー.md | 個人資料、連絡先、目標、身体の状態、知っている人 | ユーザー本人について知るとき、あるいは誰かが関わるとき |
-| 方法 | scenes/方法.md | タスクの実行中に学んだ小さな方法（場面 → やり方） | 手を付ける前に既成のやり方を探すとき |
+| User | scenes/User.md | Personal data, contact details, goals, physical state, people one knows | When understanding the user themselves or when a person is involved |
+| Methods | scenes/Methods.md | Small methods learned while executing tasks (situation → approach) | When looking for an existing approach before starting |
 | …… | …… | …… | …… |
 
-## 時系列ログ（未分類、新しいものが前）
-（整理が終われば空になるはず）
+## Running log (unclassified, new first)
+(Should be empty after organization)
 ```
 
-ルーティング表の「何を入れるか」の欄は、内容の種類を一項目ずつ明記しなければならない。表を見ればどこを探せばいいか分かる細かさで、類の名前だけを書いてはいけない。
+The routing table's "what it holds" column must enumerate the content types item by item, in enough detail that reading the table tells you where to look; writing only the category name is not allowed.
 
-### カテゴリファイル
+### Category files
 
 ```markdown
-# 方法
+# Methods
 
-いつ読む：あるタスクを実行する前に、再利用できる既成のやり方があるか探すとき。
+When to read: before executing a task, check whether there is an existing approach that can be reused.
 
-- 2026.01.15 09:30 【方法】データ書き出しが終わったかの判断 → ログファイルのサイズがまだ増えているかを見る。状態ページは遅れる
-- 2026.01.12 21:05 【方法】プリンタの紙詰まり → まず後ろの蓋を開け、紙の出る方向に沿って引き出す。無理に引っ張らない
+- 2026.01.15 09:30 [Methods] Judging whether a data export has finished running → watch whether the log file size is still growing; the status page lags behind
+- 2026.01.12 21:05 [Methods] Printer paper jam → open the rear cover first and pull along the paper-feed direction; do not yank
 ```
 
-ファイルヘッダは三行固定：類の名前、何を入れるか、いつ読むか。項目は新しいものが前、古いものが後ろ。
+The file header is a fixed three lines: category name, what it holds, when to read. Entries are ordered new first, old last.
 
-### 項目の書式と事例
+### Entry format and examples
 
-統一書式：`タイムスタンプ 【タグ】情報`。タイムスタンプは使用者の現地時間帯で、分まで正確に（`2026.01.15 09:30`）。一項目は一つの主題だけ。事実だけを書き、簡潔正確に、だらだらした言葉は入れない。
+Unified format: `timestamp [tag] information`. The timestamp uses the user's local timezone, precise to the minute (`2026.01.15 09:30`). One entry covers one topic only; write only facts, concise and precise, with no running-account phrasing.
 
-- **通常の項目**：`2026.01.15 09:30 【ユーザー】今年の目標 → 本を12冊読み終える。既に3冊完了`
-- **案件（状態＋次の一手＋期限）**：`2026.01.15 09:30 【案件】共同購入のミニプログラム → 注文ページ完成。次は支払いの接続テスト。期限 2026.02.01`
-- **方法（場面 → やり方）**：雑記の原文「データを書き出すあのタスク、いつも終わったかどうか分からなくて、状態ページは当てにならなかった。後で気づいたのは、ログのサイズを見るのが一番確かだということ」→ 整理すると `【方法】書き出しタスクが終わったかの判断 → ログファイルのサイズがまだ増えているかを見る。状態ページは当てにならない`
-- **情報（案件 → 何をするか）**：雑記の原文「ジムが月間カードをくれた。月末で切れるらしい」→ 整理すると `【情報】ジムの月間カード進呈、今月末まで → 期限前に有効化して使う`
-- **分割の事例**：雑記の原文「大家さんがブロードバンド代が上がったと言って、来週彼の店に更新手続きに来てほしいそうだ」は二類にまたがる（人物の近況＋対応すべき情報）。二條に分ける：`【ユーザー】大家さんがブロードバンド代の値上げを通知` と `【情報】ブロードバンドの更新手続き → 来週大家さんの店で办理`
+- **Ordinary entry**: `2026.01.15 09:30 [User] This year's goal → finish reading 12 books; 3 completed`
+- **Matter (status + next step + deadline)**: `2026.01.15 09:30 [Matters] Group-buy mini-program → order page done; next step: integrate payment; deadline 2026.02.01`
+- **Method (situation → approach)**: raw note as-is: "that data export job — I never know if it has finished, the status page is unreliable, later I found watching the log size is the most dependable" → organized as `[Methods] Judging whether an export job has finished running → watch whether the log file size is still growing; the status page does not count`
+- **Info (matter → what to do)**: raw note as-is: "the gym gave me a monthly pass, seems to expire at the end of the month" → organized as `[Info] Gym complimentary monthly pass, expires at the end of this month → activate and use it before it expires`
+- **Split-entry example**: raw note as-is: "the landlord said the broadband fee went up and asked me to renew at his shop next week" spans two categories (a person's recent state + actionable information), so split it into two entries: `[User] Landlord announced a broadband fee increase` and `[Info] Broadband renewal → go to the landlord's shop next week to handle it`
 
-## 判断の仕組み
+## Judgement mechanism
 
-一つのメモリの行き先を決めるとき、順に問い、当たったら止まる。各問いに判定基準があり、感覚で決めない：
+To assign a memory its home, ask in order and stop at the first hit. Every question comes with a criterion; do not go by feel:
 
-**問1：ユーザー本人、あるいは彼が知っている人に関わるか？** はい → 【ユーザー】。
-判定基準：主語がユーザー本人（彼の資料、目標、身体、習慣）であるか、内容が知っている誰かの身元、関係、近況を語っているか——両者は呼び出し場面が同じで、敏感度も同じなので、同類に帰す。例外：好みが仕事の進め方の基準として使われるもの（今後もこの通りにする類）はユーザーではなく【ルール】へ。使用者とはどういう人かを述べるだけのものが【ユーザー】である。
+**Question 1: Does it concern the user themselves, or a person they know?** Yes → [User].
+Criterion: the subject is the user themselves (their data, goals, body, habits), or the content is about the identity, relationships, or recent state of a person they know — both are invoked in the same situations and have the same sensitivity, so they belong to one category. Exception: if a preference would be treated as a standard for doing things (follow it from now on), it does not go to User, it goes to [Rules]; only what describes what kind of person the user is goes to [User].
 
-**問2：どんな性質か？** 次のいずれかに当たったら止まる：
-- 【ルール】：ユーザーが明確に定めた準則。判定基準：**長期有効で、繰り返し適用される**（たとえば「レポートはまず目次を並べる」）。
-- 【決定】：一回の決定の履歴。判定基準：**「当時何を決め、なぜか」を記録し、後日旧帳を調べるためのもの**。長期的な準則に定着したものは、準則を別途ルールに入れる。
-- 【案件】：使用者自身が進めている、あるいは引き受けたこと。判定基準：**状態と次の一手を伴い、主語が自分のこと**（外界から来た手がかり → 情報）。
-- 【方法】：AIが仕事の中で実地に学んだ技。判定基準：**「場面 → やり方」と書けて、次に同じ場面に当たっても再利用できる**。
-- 【情報】：外界から来た情報の手がかり。判定基準：**期限や時効を伴い、過ぎれば失効する**（進呈、枠、イベントなど）。
-- 【お気に入り】：残しておく価値のある外界の資料そのもの。判定基準：**残して調べるもので、行動は催促しない**。期限があって行動を要するもの → 情報。
+**Question 2: What is its nature?** Stop at the first hit:
+- [Rules]: a standard the user has explicitly set. Criterion: **long-term validity, repeatedly applicable** (e.g. "a report must start with an outline").
+- [Decisions]: the history of a one-time decision. Criterion: **it records "what was decided at the time, and why", for looking up old accounts later**; for one that has settled into a long-term standard, the standard goes separately into Rules.
+- [Matters]: something the user is handling themselves or has promised to handle. Criterion: **it carries a status and a next step, and the subject is one's own affair** (a clue from outside → Info).
+- [Methods]: a trick the AI has learned by testing while working. Criterion: **it can be written as "situation → approach", and can be reused next time the same situation arises**.
+- [Info]: an information clue from the outside world. Criterion: **it carries a deadline or timeliness, and is void once expired** (e.g. giveaways, quotas, events).
+- [Collection]: outside material itself, worth keeping for reference. Criterion: **kept for looking up, does not urge action**; if it has a deadline and demands action → Info.
 
-**問3：長期維持するどの領域に関わるか？** はい → 対応する【領域カテゴリ】。
-判定基準：内容がある設備、システム、サービスの固定した事実か、例行の維持のリズムであり、その領域の現行の状態に属する。
+**Question 3: Does it concern a domain maintained long-term?** Yes → the corresponding [Domain category].
+Criterion: the content is a fixed fact about some device, system, or service, or a routine maintenance cadence, belonging to that domain's current state.
 
-**問4：どれにも当たらない** → 【時系列ログ】に仮置き。
+**Question 4: None of the above** → stage it in the [Running log].
 
-**混同しやすい境界（判定基準を一言で）**：
-- ルール vs 情報：長期に繰り返し適用 → ルール。一度きり、期限付き → 情報。
-- 方法 vs ルール：AIが学んだ → 方法。ユーザーが定めた → ルール。
-- 案件 vs 情報：自分のこと → 案件。外界の手がかり → 情報。
-- 決定 vs ルール：一回の決定の履歴 → 決定。現行の長期的な準則 → ルール。
-- お気に入り vs 情報：調べて備える資料 → お気に入り。期限があって行動を要する → 情報。
-- 領域の状態 vs 情報：領域の固定した事実、例行のリズム → 領域カテゴリ。領域から出てきた一度きりの機会 → 情報。
-- 方法 vs 領域カテゴリ：場面を跨いで再利用できる技 → 方法。その領域だけに属する状態の事実 → 領域カテゴリ。
+**Easily confused boundaries (criterion in one sentence)**:
+- Rules vs Info: long-term and repeatedly applicable → Rules; one-off, with a deadline → Info.
+- Methods vs Rules: learned by the AI → Methods; set by the user → Rules.
+- Matters vs Info: one's own affair → Matters; a clue from outside → Info.
+- Decisions vs Rules: history of a one-time decision → Decisions; current long-term standard → Rules.
+- Collection vs Info: material for reference → Collection; deadline demanding action → Info.
+- Domain state vs Info: a domain's fixed facts and routine cadence → Domain category; a one-off opportunity that pops up in a domain → Info.
+- Methods vs Domain categories: a trick reusable across situations → Methods; a state fact belonging only to this domain → Domain category.
 
-## タグ体系
+## Tag system
 
-- **主タグ**：各項目に必ず一つだけ。語表は閉じている：タグ＝ルーティング表に登録されたカテゴリ名（デフォルト七類＋登録済みの領域カテゴリ）。表の中からしか選べず、その場で言葉を作らない。選べなければ → 【時系列ログ】。
-- **状態の接尾辞**：現行がデフォルトで、印は付けない。現行でない場合はタグの後に同じ括弧の中で印す（いつ失効と判断し、どれを印すかは [references/失効判断ロジック.md](references/失効判断ロジック.md) を参照）：
-- `【情報·完了】`：ことが終わった、あるいは失効して処理済み
-- `【ルール·停止】`：ルールが既に終了した
-- `【領域カテゴリ·失効】`：言い分が新しい事実に覆された。後ろに現行の言い分を注記しなければならない
-- 接尾辞の後ろには印した日付を書く。例：`【方法·失効 2026.12.11】`。観察期間は既定で 7 日（一週間を推奨、使用者が変更できる）。期間が終わり、その間に覆されなければ次の定期整理でゴミ箱へ移す。ゴミ箱で 7 日経ったら、定期整理の中で使用者の確認を得て削除する
-- **一項目一タグ**：一つのメモリが二類にまたがる＝それは実は二條である。分けてそれぞれにタグを付ける（分割の事例参照）。
-- タグとファイルは一対一に対応する：どのタグを付けたかで、項目はどのカテゴリファイルに入るかが決まる。引っ越しのときに再判断はしない。
+- **Main tag**: every entry must have one, and only one is allowed. The vocabulary is closed: tags = the category names registered in the routing table (the default seven + registered domain categories); choose only from the table, do not coin words on the spot. If nothing fits → [Running log].
+- **Status suffixes**: current is the default and is not marked; anything not current must be marked after the tag, inside the same pair of brackets (for when to judge expiry and which suffix to use, see [references/expiry-judgment-logic.md](references/expiry-judgment-logic.md)):
+- `[Info·Completed]`: the matter has been dealt with, or has expired and been disposed of
+- `[Rules·Stopped]`: the rule has been terminated
+- `[Domain category·Outdated]`: the statement has been overturned by a new fact; the current statement must be noted after it
+- After the suffix, write the marking date, e.g. `[Methods·Outdated 2026.12.11]`. The observation period defaults to 7 days (one week suggested; the user may change it); once the observation period has passed without being overturned, move the entry into trash.md at the next scheduled organization; after a full 7 days in the trash, delete it during scheduled organization with the user's confirmation
+- **One entry, one tag**: a memory spanning two categories is actually two entries — split it and tag each separately (see the split-entry example).
+- Tags correspond one-to-one with files: whichever tag an entry carries, it goes into that category file; do not judge a second time when moving it.
 
-## 整理の流れ（五ステップ）
+## Organization procedure (five steps)
 
-### ステップ1：書式検査ゲート
+### Step 1: Format check gate
 
-まず既存のメモリが「タイムスタンプ＋情報」の書式に合っているか検査する。
+First check whether existing memory conforms to the "timestamp + information" format.
 
-- **合っている** → 本ステップを飛ばし、直接ステップ2へ。
-- **合っていない（一度も整理したことがない）** → 初回整理：① 全量の棚卸し：散らかったメモリを全部広げる（外来書式のものは変換済みの一覧を入力とする）。総数と種類を数える。② 一項目ずつ書式を与える：タイムスタンプは**出典があれば照合する**（毎日のログ、元のファイルの時刻、チャットの記録はすべて出典になる）。**どうしても出典がないものは「日付不明」と印して仮置きし、日付や分数を捏造してはいけない**。③ 一項目一主題にし、だらだらした言葉を消して、事実だけを残す。
+- **Conforms** → skip this step and go straight to Step 2.
+- **Does not conform (never organized before)** → first-time organization: ① Full inventory: lay out all scattered memories (for foreign formats, use the converted list as input) and count the total number and kinds; ② Give each entry the format: **verify timestamps against a source where one exists** (daily logs, original file times, and chat records all count as sources); **for those genuinely without a source, mark "date unknown" as a placeholder — never fabricate a date or a minute count**; ③ one topic per entry, delete running-account phrasing, keep only facts.
 
-### ステップ2：タグ付け
+### Step 2: Tagging
 
-「判断の仕組み」に従って一項目ずつ主タグを付け、同時に失効判断を行って状態の接尾辞を決める——状態の接尾辞こそ失効判断の結論であり、判断はこのステップで完了しなければならない。引っ越しのときに再判断しない。失効の判定は [references/失効判断ロジック.md](references/失効判断ロジック.md) に従って実行する：一項目ずつ失効のシグナルに当てはめ、硬いシグナルに当たればその場で接尾辞を決める。柔らかいシグナルだけ、あるいは衝突して根拠がないものは、結論を出さず、要照合の一覧に記録する。本ステップは判断だけを行い、引っ越しはしない。判断を間違えたらタグを直せばよい。
+Give each entry its main tag according to the "Judgement mechanism", and at the same time make the expiry judgement and settle the status suffix — the status suffix is the conclusion of the expiry judgement, and the judgement must be completed in this step, not re-judged when moving. Execute the expiry judgement per [references/expiry-judgment-logic.md](references/expiry-judgment-logic.md): run each entry against the expiry signals; a hard-signal hit settles the suffix on the spot; entries with only soft signals, or conflicts without evidence, get no conclusion and are recorded in the pending-verification list. This step only judges, it does not move anything; if the judgement is wrong, just fix the tag.
 
-### ステップ3：分類して引っ越す
+### Step 3: Classify and move
 
-タグでグループ分けし、対応するカテゴリファイルへ移し、新 → 旧に並べ替える。そしてステップ2の失効判定の結論に従って処置を実行する：古くなった言い分は訂正し、現行の言い分を明記する。停止したプロジェクトは【案件·停止】と印し、無言で消さない。観察期間が終わった失効項目と無効なメモリは `ゴミ箱.md` へ移す（ルールは失効判断の論理を参照。ファイルがなければカテゴリと同じディレクトリに新しく作り、冒頭に「カテゴリではない、作業中は読まない、7 日経ったら確認を得て削除」と項目の書式を明記する）。削除は本ステップでは行わない。ステップ5を参照。本ステップは失効を再判断せず、ステップ2の結論を実行するだけである。
+Group entries by tag and move them into the corresponding category files, sorted new → old, and carry out the disposal according to Step 2's expiry-judgement conclusions: correct outdated statements and state the current statement explicitly; stopped projects are marked [Matters·Stopped] and do not silently disappear; expired entries whose observation period has ended, and invalid memories, are moved into `trash.md` (rules are in the expiry-judgment logic; if the file does not exist, create it in the same directory as the categories, with a header stating "not a category, not read while working, deleted after a full 7 days with confirmation" and the entry format). Deletion is not executed in this step — see Step 5. This step does not re-judge expiry; it only executes Step 2's conclusions.
 
-### ステップ4：総入口を整える
+### Step 4: Arrange the master index
 
-- ルーティング表を前に（四欄の詳細版）、時系列ログを後ろに。整理が終われば時系列ログは空になるはずである。
-- 付随する日常のルール：**新しく生まれたメモリは、まず「タイムスタンプ（分まで正確に）＋情報」で時系列ログに記録し、その場では分類せず、整理のときに分類する。** 使用者の環境にエージェントのルールファイル（たとえば AGENTS.md）があれば、この一條を同期して書き込む。既にあれば重ねて加えない。ルールファイルのない環境では、本 skill が発動するたびに同じ原則を実行することで担保する。
+- Routing table first (the detailed four-column version), running log after; after organization the running log should be empty.
+- Supporting daily rule: **newly arising memories are first recorded into the running log in the form "timestamp (precise to the minute) + information", not classified on the spot, and classified at organization time.** If the user's environment has an agent rules file (e.g. AGENTS.md), write this rule into it in sync; if it is already there, do not add it again; in environments without a rules file, rely on this skill to execute the same principle each time it is triggered.
 
-### ステップ5：定期整理
+### Step 5: Scheduled organization
 
-- 環境が定時タスクに対応している場合：使用者に、x 日ごとに本 skill を発動させる設定を勧める（x は使用者が決める。デフォルトの推奨は7日）。
-- 定時タスクに対応していない場合：各回の整理の締めに、次回の整理のおおよその時期を使用者に知らせる形に退化させる。
-- 定時整理は分類、訂正、片付け、報告を行う。失効項目はすべて「その場で印して 7 日観察 → ゴミ箱へ移す → ゴミ箱に 7 日置く → 定期整理の中で確認して削除」の順で扱い、すぐには消さない。**削除の前に必ず一覧を使用者に見せ、各項目に印した日付、失効して何日経ったか、削除の理由を明記する**。確認されたものはその場で削除し、残したいものは元のカテゴリへ戻し、返答がないものは次回また報告する。
+- Where the environment supports scheduled tasks: suggest the user set this skill to trigger once every x days (x set by the user; 7 days is the suggested default).
+- Where it does not: degrade to reminding the user, at the end of each organization, of roughly when the next organization should be.
+- Scheduled organization does classification, correction, cleanup, and reporting. Expired entries all go through "mark in place and observe for 7 days → move into the trash → keep in the trash for a full 7 days → confirm deletion during scheduled organization"; never delete immediately. **Before deleting, you must show the user the list, with each entry stating its marking date, how many days it has been expired, and the reason for deletion**; delete the confirmed ones on the spot, put the ones to keep back into their original category, and leave the unanswered ones to be reported again next time.
 
-## ずれ防止のルール
+## Anti-drift rules
 
-分類体系の主なリスクは、使うにつれて徐々に秩序を失うことである。以下のルールはそのずれを防ぐためのもの：
+The main risk to a classification system is gradually falling into disorder through use. The following rules prevent drift:
 
-- **まず既存の類に当てる**：既存のカテゴリに入るものは、絶対に新しい類を作らない。
-- **積み上がってから類にし、新しい類は必ず線引きする**：細則は「カスタムカテゴリ」の節を参照。ルーティング表と語表に登録されていないカテゴリは効力を持たない。
-- **確定版で凍結する**：カテゴリ表は最初の確定版のあと凍結し、平時は表に従って分類するだけ。類の変更は使用者の明確な決定を要し、正式な改訂を一度経なければならず、日常の整理の中で臨時に変えない。
-- **一項目は一か所だけに保存**：新しい類に置き換えられた古い類は、項目をすべて新しい類へ移したうえで空になった類ファイルを削除する。置き換えられた古い項目は直接消さず、失効の流れに従って印して観察するかゴミ箱へ移し、二份が並行してずれていく事態を避ける。
+- **Fit existing categories first**: anything that can fit into an existing category never opens a new one.
+- **Accumulate into a category; a new category must be delimited**: details are in the "Customizing categories" section; a category not registered in the routing table and the vocabulary does not take effect.
+- **Freeze once finalized**: once the category table is finalized for the first time it is frozen, and entries are normally just filed per the table; changing a category requires the user's explicit decision and one formal revision — no ad-hoc changes during daily organization.
+- **One entry lives in one place only**: for an old category superseded by a new one, once all entries have been migrated into the new category, delete the now-empty category file; superseded old entries are not deleted directly — mark them for observation or put them in the trash per the expiry flow, to avoid two copies drifting in parallel.
 
-## 検証と報告
+## Verification and reporting
 
-整理が終わったら必ず検証する。感覚で完了と判断しない：
+After organization, verification is mandatory; completion must not be judged by feel:
 
-1. 整理の前後で項目の総数を照合する（分割による増分は説明できなければならない）。合わなければ原因を突き止める。
-2. 重要な事実を抜き取り検査し、新しい行き先に存在すること、旧書式の残りがゼロであることを確認する。
-3. 削除されたファイルや古い類を指している参照（ルールファイル、ルーティング表、その他の文書）は同期して直す。
-4. 使用者に報告する：何を追加／訂正したか、整理の中で見つけた古いものと漏れは何か、今回ゴミ箱へ移した項目、削除の一覧（ゴミ箱で 7 日経ったもの：項目、印した日付、失効して何日経ったか、削除の理由）と要照合の一覧。その確認を待ち、確認後に削除して、何を削除したかをもう一度報告する。
+1. Reconcile the total entry count before and after organization (the increase from split entries must be explainable); if it does not add up, find the reason.
+2. Spot-check key facts, confirming the new landing place exists and zero residue of the old format remains.
+3. Update references pointing at deleted files or old categories (rules files, the routing table, other documents) in sync.
+4. Report to the user: what was added / corrected, which outdated items and oversights were found during organization, the entries moved into the trash this time, the deletion list (those in the trash for a full 7 days: entry, marking date, how many days expired, reason for deletion), and the pending-verification list — and wait for their confirmation; after confirmation, delete, and report once more what was deleted.
